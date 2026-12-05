@@ -51,7 +51,7 @@ jobs:
         shell: bash
     steps:
       - name: Check out ${{ inputs.ref }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           submodules: recursive
@@ -67,7 +67,7 @@ jobs:
 
       - name: Cache the pinned MinGW toolchain
         id: toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: C:\winlibs
           key: ${{ env.WINLIBS_ZIP }}
@@ -83,7 +83,7 @@ jobs:
         run: echo 'C:\winlibs\mingw64\bin' >> "$GITHUB_PATH"
 
       - name: Restore ccache
-        uses: hendrikmuhs/ccache-action@v1.2.24
+        uses: hendrikmuhs/ccache-action@v1.2.26
         with:
           key: manual-windows-tests-${{ inputs.march }}
           restore-keys: |
@@ -126,7 +126,7 @@ jobs:
 
       - name: Upload test logs
         if: always() && inputs.upload_artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: anykyty-windows-tests-${{ github.run_id }}
           path: |
@@ -153,7 +153,7 @@ jobs:
         shell: bash
     steps:
       - name: Check out ${{ inputs.ref }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           submodules: recursive
@@ -189,7 +189,7 @@ jobs:
 
       - name: Upload GPU test logs
         if: always() && inputs.upload_artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: anykyty-windows-gpu-tests-${{ github.run_id }}
           path: |

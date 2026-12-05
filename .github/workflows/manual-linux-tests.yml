@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 360
     steps:
       - name: Check out ${{ inputs.ref }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           submodules: recursive
@@ -68,7 +68,7 @@ jobs:
           ls /usr/share/vulkan/icd.d/
 
       - name: Restore ccache
-        uses: hendrikmuhs/ccache-action@v1.2.24
+        uses: hendrikmuhs/ccache-action@v1.2.26
         with:
           key: manual-linux-tests-${{ inputs.march }}
           restore-keys: |
@@ -132,7 +132,7 @@ jobs:
 
       - name: Upload test logs
         if: always() && inputs.upload_artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: anykyty-linux-tests-${{ github.run_id }}
           path: |
