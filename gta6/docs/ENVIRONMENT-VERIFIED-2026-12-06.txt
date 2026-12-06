@@ -1,0 +1,38 @@
+Execution-environment verification — 2026-12-06 (direct probes)
+
+Purpose
+  Record what the run actually depends on, so no step assumes a Distrobox or a
+  container-engine-managed runtime. Nothing below is inferred from older docs.
+
+Verified from the same shell that launches the game
+---------------------------------------------------
+- Kernel/userspace: Linux 7.3.6-300.fc45.x86_64, Fedora 45 userspace.
+- The game is a direct child of this shell's process tree:
+    node 1392720 (shell)
+      -> 1392739 run_session.py
+        -> 1392740 timeout
+          -> 1392743 app.elf
+- The game shares this shell's mount namespace:
+    /proc/1392743/ns/mnt = mnt:[4026533713]
+    /proc/self/ns/mnt    = mnt:[4026533713]
+- The game's root is the same "/" (no chroot entered for runtime).
+- Graphics access is direct:
+    DISPLAY=:0
+    /tmp/.X11-unix/X0
+    /dev/dri/card1, /dev/dri/renderD128
+- The game's LD_LIBRARY_PATH is only the run's runtime-libs shim plus the
+  inherited value. No engine helper, launcher wrapper or host-exec is used.
+
+Launch/build separation (unchanged)
+-----------------------------------
+- Runtime: `tools/run_session.py` -> `tools/launch_game.py` -> `app.elf`.
+  It never calls podman, docker, distrobox, distrobox-enter, or host-exec.
+- Builds only: `/home/reng/arch-work/noble-run.sh` enters the existing Ubuntu
+  24.04 rootfs with unprivileged user/mount/pid namespaces. That rootfs is a
+  build userspace, not the game runtime.
+
+Naming note
+-----------
+- `distrobox-data/` is a legacy path label referenced by launcher.json and the
+  profile JSONs. It is a plain data directory; the tools treat it as such and
+  do not start, query or depend on any container engine.
