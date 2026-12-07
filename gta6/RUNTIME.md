@@ -59,6 +59,53 @@ root (`data`, or the legacy `launcher-data` / `distrobox-data` name).
 ring timeout/reset, >95 C, low RAM/swap/disk, no log growth). VRAM is monitored
 but is not a kill criterion.
 
+### CPU utilization and shader-compile threads
+
+`KYTY_COMPILE_WORKERS` is clamped to 16, and a 16-thread CPU (Ryzen 7 5800X)
+already runs the maximum. Raising it further does nothing. The low CPU seen on
+the loading screen is a serial shader dependency, not a worker shortage.
+
+Asynchronous pipeline creation is what raises CPU use, because the render
+thread no longer stalls on every driver pipeline:
+
+```sh
+--env KYTY_COMPILE_WORKERS=16
+--env KYTY_ASYNC_PIPELINES=1
+--env KYTY_ASYNC_PIPELINE_THREADS=8
+--env KYTY_PIPELINE_CHAIN_THREADS=16
+```
+
+Measured at 480p with the 4.5 GiB budget:
+
+| Setting | CPU | Instantaneous FPS |
+|---|---|---|
+| async off | about 300 % of 1600 % | 0.39 |
+| async on, 8 workers | about 485 % of 1600 % | 14.5 |
+
+`KYTY_PIPELINE_CHAIN_THREADS` is inert on RADV: graphics pipeline libraries are
+disabled there because some fast-linked pipelines hang the GPU, so no chain
+threads start. Device-local memory stays at the 4.58/4.60 GiB target with this
+profile, and the mirror admission refuses growth above the budget minus the
+1 GiB submission reserve.
+
+The higher throughput also runs the title's pixel-shader warm-up far enough to
+expose a runaway pixel loop. The loop is in the guest shader (a list walk that
+misses its terminator); without a graphics-stage loop guard it keeps the GPU
+busy until AMDGPU resets the graphics ring. Add the guard in the same profile:
+
+```sh
+--env KYTY_DEBUG_LOOP_ITERATIONS=16384
+```
+
+`16384` enables graphics-stage guarding and caps both graphics and compute
+loops at 16,384 iterations. A run with it completed 902 s with no ring reset
+and reached PS 451 / CS 749; the guard reported
+`[HACK] compute loop left by the loop guard` for
+`0x35062359573ec117` and `0x02defa99cc8f3d1e`. `KYTY_GUARD_PIXEL_LOOPS=1`
+uses 100,000 instead and reached PS 477 / CS 777, but the extra progress filled
+device-local memory and ended on admission. See
+[KNOWN_ISSUES.md](KNOWN_ISSUES.md#7-amdgpu-device-loss-during-heavy-shader-work-mostly-fixed).
+
 ## 4. Observe
 
 ```sh
@@ -94,5 +141,6 @@ The launcher sets the required variables. The important ones:
 | `ANYPS5_FULLSCREEN=windowed` | Keep a normal desktop window. |
 | `SDL_VIDEODRIVER=x11` | Use the X11 video driver. |
 
-Do not cap VRAM; the runtime uses an adaptive budget. Do not use
+The verified low profile caps the device-local target with
+`KYTY_MEMORY_BUDGET_MB=4608`; mirror admission enforces it. Do not use
 `distrobox-host-exec` or any container command to launch the game.

@@ -3,15 +3,16 @@
 These are observed runtime gaps in the GTA VI test path. None of them is hidden
 or worked around by faking an API result or a guest flag.
 
-## 1. Gameplay does not progress past the legal/title screen
+## 1. Progression past the loading preparation
 
-- What works: the VideoOut window attaches, the title/legal screen renders at
-  about 30 FPS, and the run completes without a host or guest abort.
-- What is missing: gameplay/world/character rendering.
-- Evidence: `evidence/2026-12-06/` and the session reports in `docs/`.
-
-This is the main open item. It is separate from the pristine build, which only
-requires a clean build and a correctly rendered title/loading screen.
+- What works: the VideoOut window attaches, the title/legal screen renders, and
+  with `KYTY_ASYNC_PIPELINES=0` the night-city world and a character render at
+  about 0.4 FPS. The performance overlay reports the RX 580, 16 threads and the
+  4.5 GiB device budget.
+- With asynchronous pipelines the title advances much faster (14–18 FPS) but
+  reaches the pixel-loop, device-memory and dirty-state limits in section 7.
+- Evidence: `evidence/2026-12-07/mirror-admission-fix.png` and the session
+  reports in `docs/`.
 
 ## 2. Guest stall watchdog
 
@@ -90,26 +91,36 @@ The store is still not trusted across arbitrary builds: `KYTY_SHADER_CACHE=0`
 remains the fully conservative setting and was the configuration used to reach
 the loading screen reliably in the RX 580 runs.
 
-## 7. AMDGPU device loss during heavy shader work (mostly fixed)
+## 7. AMDGPU device loss during heavy shader work (root cause found)
 
-The mirror now admits before binding and refuses growth above the device budget
+The mirror admits before binding and refuses growth above the device budget
 minus a 1 GiB submission reserve. With the 4.5 GiB target, device-local memory
-stays at 4.58/4.60 GiB and the board at about 5.7 GB; the former
-`radv/amdgpu: Not enough memory for command submission` path is gone in the
-verified run.
+stays at 4.58/4.60 GiB during the early load and the former
+`radv/amdgpu: Not enough memory for command submission` path is gone.
 
-Runs can still end in a driver/device fault, for example:
+The later `ring gfx timeout` / `ErrorDeviceLost` was a **pixel-shader loop**,
+not the mirror and not the async pipeline threads:
 
-```text
-[kyty] GPU device lost: vkGetSemaphoreCounterValue returned ErrorDeviceLost (-4)
-```
+- Builds without a graphics-stage loop guard enter a guest pixel shader whose
+  list walk never finds its terminator. On RADV a read past the list returns
+  zero, so the loop continues until AMDGPU resets the ring.
+- The compute loop guard does not cover pixel shaders by default. Enable the
+  graphics guard with `KYTY_DEBUG_LOOP_ITERATIONS=16384` (or
+  `KYTY_GUARD_PIXEL_LOOPS=1` for the 100,000-iteration default).
+- Verified: a 15-minute run with `KYTY_DEBUG_LOOP_ITERATIONS=16384` completed
+  with no ring reset and reported guard hits for
+  `0x35062359573ec117` (11,562 lanes) and `0x02defa99cc8f3d1e` (890 lanes).
+  `KYTY_GUARD_PIXEL_LOOPS=1` reached PS 477 / CS 777 with no reset.
 
-The kernel log shows `amdgpu: ring gfx timeout, but soft recovered`. This is a
-driver/hardware fault during heavy pipeline creation, not an emulator API gap.
-It occurs on some runs after roughly 4 minutes of loading and did not occur on a
-15-minute run with the same title, so it is intermittent. Lowering the guest
-mirror residency, worker count and output resolution did not eliminate it.
+After that fix the next limits are memory and host synchronization:
 
-The host safety path is intact: no MCE, no GPU reset, GPU around 50–56 °C. The
-next steps are driver-side (RADV/Mesa version, GPU hang forensics) or avoiding
-the specific pipeline that triggers the hang.
+- The extra progress grows device-local memory to about 6.7 GiB, the hard
+  admission ceiling (`device budget - 1 GiB`). A run then ended on
+  `refusing mirror growth` for a 0.1 MiB request at 6913 MiB.
+- A run at 16k reached PS 464 / CS 764 and ended on
+  `CPU dirty state conflicts with GPU dirty state` in
+  `regionManager.h:377`. This is a host state hand-off race at higher
+  throughput and is not yet fixed.
+
+The host safety path is intact: no MCE, GPU around 50–56 °C. The next work is
+the dirty-state conflict and the device-memory ceiling, not shader skipping.

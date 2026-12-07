@@ -14,8 +14,10 @@ the emulator sources so the runtime data, logs and evidence are easy to audit.
   is in [`evidence/2026-12-07/`](evidence/2026-12-07/). An intermittent guest
   progress stall is documented separately.
 - The KytyPS5 ImGui performance overlay is built in: `KYTY_PERF_OVERLAY=1`, F2 toggles it, Shift+F2 switches compact/detailed.
-- Reaching actual gameplay/character rendering is still open and tracked in
-  [KNOWN_ISSUES.md](KNOWN_ISSUES.md). It is not part of the pristine-build
+- With asynchronous pipelines off, the night-city world and a character render
+  at about 0.4 FPS. Asynchronous pipelines reach 14–18 FPS but hit the
+  pixel-loop, device-memory and dirty-state limits tracked in
+  [KNOWN_ISSUES.md](KNOWN_ISSUES.md). This is not part of the pristine-build
   acceptance criterion.
 
 ## Layout
