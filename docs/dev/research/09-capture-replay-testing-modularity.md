@@ -27,7 +27,7 @@
 
 Our `aps5-frame-*` format already records:
 
-- `capture.json`, `calls.bin` (`aps5-frame-calls 2`), `memory.bin` (`aps5-frame-memory 1`).
+- `capture.json`, `calls.bin` (`aps5-frame-calls 3`; v2/v1 still readable), `memory.bin` (`aps5-frame-memory 1`).
 - Call kinds: RegisterShader, ResolveShaderAbi, ResolveGraphicsAbi/Stages, RegisterVideoOutput, SetTessellationFactorRing, Submit, Flip, ReserveEopFlip, Suspend, Memory, FrameStart, End, DisplayBuffer, UnregisterVideoOutput.
 - `Submit` records guest PM4 address and dword count; bytes come from memory ranges/deltas.
 - Memory kinds Range/Snapshot/Delta/Reference; zstd, 64 KiB zero-block elision, 4 MiB chunks.
