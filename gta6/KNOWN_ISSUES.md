@@ -90,9 +90,15 @@ The store is still not trusted across arbitrary builds: `KYTY_SHADER_CACHE=0`
 remains the fully conservative setting and was the configuration used to reach
 the loading screen reliably in the RX 580 runs.
 
-## 7. AMDGPU device loss during heavy shader work
+## 7. AMDGPU device loss during heavy shader work (mostly fixed)
 
-Runs on the RX 580 can end with:
+The mirror now admits before binding and refuses growth above the device budget
+minus a 1 GiB submission reserve. With the 4.5 GiB target, device-local memory
+stays at 4.58/4.60 GiB and the board at about 5.7 GB; the former
+`radv/amdgpu: Not enough memory for command submission` path is gone in the
+verified run.
+
+Runs can still end in a driver/device fault, for example:
 
 ```text
 [kyty] GPU device lost: vkGetSemaphoreCounterValue returned ErrorDeviceLost (-4)

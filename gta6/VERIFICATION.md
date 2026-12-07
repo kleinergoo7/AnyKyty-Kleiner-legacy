@@ -126,3 +126,13 @@ tracked in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 - F2 toggles it; Shift+F2 switches compact/detailed without changing the window mode.
 - `ToggleBorderless` moved from F2 to F3 so Shift+F2 belongs to the overlay only.
 - Evidence: `evidence/2026-12-07/overlay-detailed.png`.
+
+## Mirror admission
+
+- `AdmitMirrorGrowth` now runs before `MapWindows`, and refuses growth above
+  `device budget - 1 GiB` (submission reserve) after evicting cold blocks.
+- `RequestRange` and `ObtainReach` fall back instead of binding on refusal.
+- Verified with the 4.5 GiB target: device-local memory 4.58/4.60 GiB,
+  board 5.68 GB, no `Not enough memory for command submission` and no device
+  loss during the 5+ minute shader-compile window.
+- Evidence: `evidence/2026-12-07/mirror-admission-fix.png`.
