@@ -107,8 +107,15 @@ uses 100,000 instead and reached PS 477 / CS 777.
 The guest mirror now admits a range that is over the device target and lets the
 chunk allocator spill a 32 MiB chunk to system memory, instead of refusing the
 range. `KYTY_GUEST_MIRROR_MAX_MIB` is a soft eviction hint, not a hard cap; use
-`0` to disable it and let host spill grow. The current fast-profile blocker is
-then a guest `SIGSEGV` around PS 450–460, not memory. See
+`0` to disable it and let host spill grow.
+
+The fast profile is still not stable. Capping every compute loop at 16k avoids
+the GPU resets but truncates compute data, and the title then `SIGSEGV`s in
+guest code around PS 450–460. Leaving compute at 1M moves the hang to other
+indirect compute dispatches (`fb3ca6c727da6121`, then the
+`bbaaaaa9e966055a` / `01a41c887b7d7b42` pair). A targeted 262k cap on one hash
+only moves the hang earlier. This is the old shader/refit model limitation, not
+a memory limit. See
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md#7-amdgpu-device-loss-during-heavy-shader-work-mostly-fixed).
 
 ## 4. Observe

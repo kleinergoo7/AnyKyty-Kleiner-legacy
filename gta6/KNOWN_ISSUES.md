@@ -127,7 +127,16 @@ Mirror admission now spills instead of refusing:
   ring timeout or an admission failure.
 - The `CPU dirty state conflicts with GPU dirty state` assertion did not
   reproduce in the instrumented run; it remains a possible host hand-off race.
+- The shader warm-up has more than one runaway **compute** loop. With compute
+  loops left at the 1M default, the ring times out at the indirect dispatch of
+  `fb3ca6c727da6121` (4 loops) and at other indirect dispatches; a targeted
+  262k cap on that hash moved the reset earlier to PS 188 / CS 558.
+- Capping every compute loop at 16k avoids the resets but truncates the compute
+  output; the title then `SIGSEGV`s in guest code at `app.elf+0x356634` /
+  `+0x357555` around PS 450–460. A global cap cannot both preserve the data and
+  stay inside the 10 s watchdog.
 
-The host safety path is intact: no MCE, GPU around 50–56 °C. The next work is
-the guest `SIGSEGV` at that stage, and optionally making the mirror resident cap
-a hard limit with forced reclamation if host duplication matters.
+This is the old shader/refit model limitation that upstream replaced on
+2026-12-02. Further progress needs the new model (a large port) or a per-shader
+data/shader fix, not a global loop cap. The host safety path is intact: no MCE,
+GPU around 50–56 °C.
