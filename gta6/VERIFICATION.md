@@ -118,3 +118,11 @@ tracked in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 ## Status
 
 **Pristine build complete.** The branch is ready for manual testing.
+
+## Performance overlay
+
+- Upstream KytyPS5 `performanceOverlay.cpp` / ImGui panel built into the Kyty backend.
+- `KYTY_PERF_OVERLAY=1` shows it from the first frame.
+- F2 toggles it; Shift+F2 switches compact/detailed without changing the window mode.
+- `ToggleBorderless` moved from F2 to F3 so Shift+F2 belongs to the overlay only.
+- Evidence: `evidence/2026-12-07/overlay-detailed.png`.
