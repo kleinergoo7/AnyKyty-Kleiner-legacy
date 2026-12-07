@@ -102,8 +102,13 @@ loops at 16,384 iterations. A run with it completed 902 s with no ring reset
 and reached PS 451 / CS 749; the guard reported
 `[HACK] compute loop left by the loop guard` for
 `0x35062359573ec117` and `0x02defa99cc8f3d1e`. `KYTY_GUARD_PIXEL_LOOPS=1`
-uses 100,000 instead and reached PS 477 / CS 777, but the extra progress filled
-device-local memory and ended on admission. See
+uses 100,000 instead and reached PS 477 / CS 777.
+
+The guest mirror now admits a range that is over the device target and lets the
+chunk allocator spill a 32 MiB chunk to system memory, instead of refusing the
+range. `KYTY_GUEST_MIRROR_MAX_MIB` is a soft eviction hint, not a hard cap; use
+`0` to disable it and let host spill grow. The current fast-profile blocker is
+then a guest `SIGSEGV` around PS 450–460, not memory. See
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md#7-amdgpu-device-loss-during-heavy-shader-work-mostly-fixed).
 
 ## 4. Observe

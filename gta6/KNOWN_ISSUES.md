@@ -112,15 +112,22 @@ not the mirror and not the async pipeline threads:
   `0x35062359573ec117` (11,562 lanes) and `0x02defa99cc8f3d1e` (890 lanes).
   `KYTY_GUARD_PIXEL_LOOPS=1` reached PS 477 / CS 777 with no reset.
 
-After that fix the next limits are memory and host synchronization:
+Mirror admission now spills instead of refusing:
 
-- The extra progress grows device-local memory to about 6.7 GiB, the hard
-  admission ceiling (`device budget - 1 GiB`). A run then ended on
-  `refusing mirror growth` for a 0.1 MiB request at 6913 MiB.
-- A run at 16k reached PS 464 / CS 764 and ended on
-  `CPU dirty state conflicts with GPU dirty state` in
-  `regionManager.h:377`. This is a host state hand-off race at higher
-  throughput and is not yet fixed.
+- A range that would take device-local memory past its target is still admitted;
+  the chunk allocator puts a whole 32 MiB chunk in system memory and the range
+  is served from there. `KYTY_GUEST_MIRROR_MAX_MIB` remains a soft eviction
+  hint: hot blocks can exceed it, and `0` disables the cap.
+- Verified async-off: 300 s, device-local 5100/4608 MiB, system heap 5.66 GB,
+  seven host-spill admissions, no refusal, no sparse-read abort, no ring reset.
+- With asynchronous pipelines the fast profile now reaches PS 540 / CS 850. Its
+  next failure is a guest `SIGSEGV` at `app.elf+0x356634` / `+0x357555` (frame
+  chain `0x8b29xxx`) around PS 450–460, at address `0` or
+  `0xffffffff641f8000`. This is guest code after the memory issue, not a GPU
+  ring timeout or an admission failure.
+- The `CPU dirty state conflicts with GPU dirty state` assertion did not
+  reproduce in the instrumented run; it remains a possible host hand-off race.
 
 The host safety path is intact: no MCE, GPU around 50–56 °C. The next work is
-the dirty-state conflict and the device-memory ceiling, not shader skipping.
+the guest `SIGSEGV` at that stage, and optionally making the mirror resident cap
+a hard limit with forced reclamation if host duplication matters.
