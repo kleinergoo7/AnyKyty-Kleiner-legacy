@@ -224,7 +224,7 @@ def main() -> int:
     watcher.start()
 
     try:
-        rc = proc.wait(timeout=900)
+        rc = proc.wait(timeout=max(900, ns.duration + 120))
     except subprocess.TimeoutExpired:
         out("orchestrator timeout; terminating process group")
         kill_tree(proc.pid, "orchestrator timeout")

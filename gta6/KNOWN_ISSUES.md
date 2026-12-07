@@ -66,3 +66,44 @@ but they are documented gaps rather than fake successes.
 `ANYPS5_MSG_DIALOG_HOST` is implemented only in the non-native message-dialog
 module; the title loads the `.native` module, so that switch is not proof of
 whether a dialog was opened.
+
+## 6. Shader-store restore used to fault in the driver
+
+A store written by a session that ended in a GPU device loss could make the next
+start fault inside RADV at address `0x10` while it recreated cached graphics
+pipelines or rehydrated released ones. The fault was inside
+`vkCreateGraphicsPipelines`, so the runtime could not catch and reject it.
+
+Two changes contain it:
+
+- cached graphics-pipeline handles are **not** restored at startup by default
+  (`KYTY_RESTORE_GRAPHICS_PIPELINES=0`); the shader modules are restored and the
+  handles are built when the guest asks for them;
+- a store is marked while the session runs and the mark is removed only after a
+  clean save. A store left by a crashed or device-lost session is discarded at
+  the next start.
+
+`KYTY_PIPELINE_BINARIES=0` is also available when a driver faults while
+rehydrating `VK_KHR_pipeline_binary` data.
+
+The store is still not trusted across arbitrary builds: `KYTY_SHADER_CACHE=0`
+remains the fully conservative setting and was the configuration used to reach
+the loading screen reliably in the RX 580 runs.
+
+## 7. AMDGPU device loss during heavy shader work
+
+Runs on the RX 580 can end with:
+
+```text
+[kyty] GPU device lost: vkGetSemaphoreCounterValue returned ErrorDeviceLost (-4)
+```
+
+The kernel log shows `amdgpu: ring gfx timeout, but soft recovered`. This is a
+driver/hardware fault during heavy pipeline creation, not an emulator API gap.
+It occurs on some runs after roughly 4 minutes of loading and did not occur on a
+15-minute run with the same title, so it is intermittent. Lowering the guest
+mirror residency, worker count and output resolution did not eliminate it.
+
+The host safety path is intact: no MCE, no GPU reset, GPU around 50–56 °C. The
+next steps are driver-side (RADV/Mesa version, GPU hang forensics) or avoiding
+the specific pipeline that triggers the hang.
