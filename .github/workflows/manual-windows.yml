@@ -59,7 +59,7 @@ jobs:
         shell: bash
     steps:
       - name: Check out ${{ inputs.ref || github.ref }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.ref }}
           submodules: recursive
@@ -75,7 +75,7 @@ jobs:
 
       - name: Cache the pinned MinGW toolchain
         id: toolchain
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: C:\winlibs
           key: ${{ env.WINLIBS_ZIP }}
@@ -89,7 +89,7 @@ jobs:
           7z x "$RUNNER_TEMP/winlibs.zip" -oC:/winlibs >/dev/null
       - name: Save verified MinGW toolchain
         if: steps.toolchain.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: C:\winlibs
           key: ${{ env.WINLIBS_ZIP }}
@@ -97,7 +97,7 @@ jobs:
         run: echo 'C:\winlibs\mingw64\bin' >> "$GITHUB_PATH"
 
       - name: Restore ccache
-        uses: hendrikmuhs/ccache-action@v1.2.24
+        uses: hendrikmuhs/ccache-action@v1.2.27
         with:
           key: manual-windows-build-v2-${{ inputs.march }}-${{ inputs.optimize }}
           restore-keys: |
@@ -198,7 +198,7 @@ jobs:
 
       - name: Upload compiled build
         if: success() && inputs.upload_artifact && !inputs.dry_run
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: anykyty-windows-${{ inputs.march }}-${{ github.run_id }}
           path: |
@@ -209,7 +209,7 @@ jobs:
 
       - name: Upload diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-diagnostics-${{ github.run_id }}
           path: |
