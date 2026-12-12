@@ -59,7 +59,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Check out ${{ inputs.ref || github.ref }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.ref }}
           submodules: recursive
@@ -79,7 +79,7 @@ jobs:
           ccache --version | head -1
 
       - name: Restore ccache
-        uses: hendrikmuhs/ccache-action@v1.2.24
+        uses: hendrikmuhs/ccache-action@v1.2.27
         with:
           key: manual-linux-build-v2-${{ inputs.mode }}-${{ inputs.march }}-${{ inputs.optimize }}
           restore-keys: |
@@ -96,7 +96,7 @@ jobs:
 
       - name: Restore ThinLTO cache
         if: inputs.mode == 'full' && inputs.optimize && !inputs.dry_run
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/core/kyty/thinlto-cache
           key: thinlto-linux-v1-${{ inputs.march }}-${{ github.sha }}-${{ github.run_id }}
@@ -196,7 +196,7 @@ jobs:
 
       - name: Upload compiled build
         if: success() && inputs.upload_artifact && !inputs.dry_run
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: anykyty-linux-${{ inputs.march }}-${{ github.run_id }}
           path: |
@@ -207,7 +207,7 @@ jobs:
 
       - name: Upload diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-diagnostics-${{ github.run_id }}
           path: |

@@ -127,7 +127,7 @@ jobs:
           fi
           echo "vulkan-validationlayers $version"
       - id: ccache
-        uses: hendrikmuhs/ccache-action@v1.2.24
+        uses: hendrikmuhs/ccache-action@v1.2.27
         with:
           key: linux-kyty-ubuntu-26.04
           max-size: 3G
